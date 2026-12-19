@@ -26,8 +26,7 @@ class PerceptronModel(object):
             x: a node with shape (1 x dimensions)
         Returns: a node containing a single number (the score)
         """
-        "*** YOUR CODE HERE ***"
-        return  nn.DotProduct(x, self.w)
+        return nn.DotProduct(x, self.w)
 
     def get_prediction(self, x):
         """
@@ -35,7 +34,6 @@ class PerceptronModel(object):
 
         Returns: 1 or -1
         """
-        "*** YOUR CODE HERE ***"
         score = nn.as_scalar(self.run(x))
 
         if score >= 0:
@@ -47,7 +45,6 @@ class PerceptronModel(object):
         """
         Train the perceptron until convergence.
         """
-        "*** YOUR CODE HERE ***"
         while True:
             mistakes = 0
 
@@ -55,10 +52,12 @@ class PerceptronModel(object):
                 prediction = self.get_prediction(x)
                 label = nn.as_scalar(y)
 
+                # Update weights only when the prediction is incorrect
                 if prediction != label:
-                    self.w.update(x,label)
+                    self.w.update(x, label)
                     mistakes += 1
 
+            # Stop training after an epoch without misclassifications
             if mistakes == 0:
                 break
 
@@ -69,8 +68,7 @@ class RegressionModel(object):
     to approximate sin(x) on the interval [-2pi, 2pi] to reasonable precision.
     """
     def __init__(self):
-        # Initialize your model parameters here
-        "*** YOUR CODE HERE ***"
+        # Network architecture: 1 -> 128 -> 128 -> 1
         self.w1 = nn.Parameter(1, 128)
         self.b1 = nn.Parameter(1, 128)
 
@@ -89,17 +87,15 @@ class RegressionModel(object):
         Returns:
             A node with shape (batch_size x 1) containing predicted y-values
         """
-        "*** YOUR CODE HERE ***"
+        # Hidden layers with ReLU activation
         h1 = nn.ReLU(nn.AddBias(nn.Linear(x, self.w1), self.b1))
 
         h2 = nn.ReLU(nn.AddBias(nn.Linear(h1, self.w2), self.b2))
 
+        # Linear output to allow negative regression values
         output = nn.AddBias(nn.Linear(h2, self.w3), self.b3)
 
         return output
-
-
-
 
     def get_loss(self, x, y):
         """
@@ -111,7 +107,6 @@ class RegressionModel(object):
                 to be used for training
         Returns: a loss node
         """
-        "*** YOUR CODE HERE ***"
         prediction = self.run(x)
         loss = nn.SquareLoss(prediction, y)
 
@@ -121,7 +116,6 @@ class RegressionModel(object):
         """
         Trains the model.
         """
-        "*** YOUR CODE HERE ***"
         learning_rate = 0.05
         batch_size = 100
 
@@ -135,11 +129,14 @@ class RegressionModel(object):
             for x, y in dataset.iterate_once(batch_size):
                 loss = self.get_loss(x, y)
 
+                # Compute gradients using backpropagation
                 gradients = nn.gradients(loss, parameters)
 
+                # Update parameters using mini-batch gradient descent
                 for parameter, gradient in zip(parameters, gradients):
                     parameter.update(gradient, -learning_rate)
 
+            # Stop training when the loss over the entire dataset is below 0.02
             if nn.as_scalar(
                 self.get_loss(
                     nn.Constant(dataset.x),
@@ -163,8 +160,7 @@ class DigitClassificationModel(object):
     working on this part of the project.)
     """
     def __init__(self):
-        # Initialize your model parameters here
-        "*** YOUR CODE HERE ***"
+        # Network architecture: 784 -> 256 -> 128 -> 10
         self.w1 = nn.Parameter(784, 256)
         self.b1 = nn.Parameter(1, 256)
 
@@ -188,11 +184,12 @@ class DigitClassificationModel(object):
             A node with shape (batch_size x 10) containing predicted scores
                 (also called logits)
         """
-        "*** YOUR CODE HERE ***"
+        # Hidden layers with ReLU activation
         h1 = nn.ReLU(nn.AddBias(nn.Linear(x, self.w1), self.b1))
 
         h2 = nn.ReLU(nn.AddBias(nn.Linear(h1, self.w2), self.b2))
 
+        # Output raw logits for the 10 digit classes
         output = nn.AddBias(nn.Linear(h2, self.w3), self.b3)
 
         return output
@@ -210,8 +207,8 @@ class DigitClassificationModel(object):
             y: a node with shape (batch_size x 10)
         Returns: a loss node
         """
-        "*** YOUR CODE HERE ***"
         prediction = self.run(x)
+        # Softmax cross-entropy loss for multiclass classification
         loss = nn.SoftmaxLoss(prediction, y)
 
         return loss
@@ -220,7 +217,6 @@ class DigitClassificationModel(object):
         """
         Trains the model.
         """
-        "*** YOUR CODE HERE ***"
         learning_rate = 0.01
         batch_size = 100
 
@@ -234,13 +230,17 @@ class DigitClassificationModel(object):
             for x, y in dataset.iterate_once(batch_size):
                 loss = self.get_loss(x, y)
 
+                # Compute gradients using backpropagation
                 gradients = nn.gradients(loss, parameters)
 
+                # Update parameters using mini-batch gradient descent
                 for parameter, gradient in zip(parameters, gradients):
                     parameter.update(gradient, -learning_rate)
 
+            # Evaluate validation accuracy after each epoch
             accuracy = dataset.get_validation_accuracy()
 
+            # Stop training when validation accuracy reaches 98%
             if accuracy >= 0.98:
                 break
 
@@ -260,17 +260,16 @@ class LanguageIDModel(object):
         self.num_chars = 47
         self.languages = ["English", "Spanish", "Finnish", "Dutch", "Polish"]
 
-        # Initialize your model parameters here
-        "*** YOUR CODE HERE ***"
-        self.num_chars = 47
-        self.languages = ["English", "Spanish", "Finnish", "Dutch", "Polish"]
-
         self.hidden_size = 128
 
+        # Input-to-hidden weights
         self.wx = nn.Parameter(self.num_chars, self.hidden_size)
+
+        # Hidden-to-hidden recurrent weights and hidden bias
         self.wh = nn.Parameter(self.hidden_size, self.hidden_size)
         self.bh = nn.Parameter(1, self.hidden_size)
 
+        # Hidden-to-output parameters
         self.wo = nn.Parameter(self.hidden_size, len(self.languages))
         self.bo = nn.Parameter(1, len(self.languages))
 
@@ -303,15 +302,18 @@ class LanguageIDModel(object):
             A node with shape (batch_size x 5) containing predicted scores
                 (also called logits)
         """
-        "*** YOUR CODE HERE ***"
+        # Initialize the hidden state using the first character
         h = nn.ReLU(nn.AddBias(nn.Linear(xs[0], self.wx), self.bh))
 
+        # Process the remaining characters using shared weights
         for x in xs[1:]:
             input_part = nn.Linear(x, self.wx)
             hidden_part = nn.Linear(h, self.wh)
 
+            # Combine the current input with the previous hidden state
             h = nn.ReLU(nn.AddBias(nn.Add(input_part, hidden_part), self.bh))
 
+        # Use the final hidden state to compute language logits
         output = nn.AddBias(nn.Linear(h, self.wo), self.bo)
 
         return output
@@ -330,8 +332,8 @@ class LanguageIDModel(object):
             y: a node with shape (batch_size x 5)
         Returns: a loss node
         """
-        "*** YOUR CODE HERE ***"
         prediction = self.run(xs)
+        # Softmax cross-entropy loss for multiclass classification
         loss = nn.SoftmaxLoss(prediction, y)
 
         return loss
@@ -340,7 +342,6 @@ class LanguageIDModel(object):
         """
         Trains the model.
         """
-        "*** YOUR CODE HERE ***"
         learning_rate = 0.05
         batch_size = 100
 
@@ -356,12 +357,16 @@ class LanguageIDModel(object):
             for xs, y in dataset.iterate_once(batch_size):
                 loss = self.get_loss(xs, y)
 
+                # Compute gradients using backpropagation through time (BPTT)
                 gradients = nn.gradients(loss, parameters)
 
+                # Update parameters using mini-batch gradient descent
                 for parameter, gradient in zip(parameters, gradients):
                     parameter.update(gradient, -learning_rate)
 
+            # Evaluate validation accuracy after each epoch
             accuracy = dataset.get_validation_accuracy()
 
+            # Stop training when validation accuracy reaches 85%
             if accuracy >= 0.85:
                 break
